@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CropsNH Calculator — GT: New Horizons</title>
+    <link rel="icon" type="image/png" href="./icon/icon-256.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <img class="app-icon" src="./icon/icon-256.png" alt="CropsNH" width="52" height="52" />
+          <div>
+            <h1>CropsNH Calculator</h1>
+            <p class="sub" id="subtitle">GT: New Horizons · Loading crop registry…</p>
+          </div>
+        </div>
+        <nav class="tabs" role="tablist">
+          <button class="tab-btn active" data-tab="calc">1. Growth &amp; Yield</button>
+          <button class="tab-btn" data-tab="breeding">2. Breeding &amp; Mutations</button>
+          <button class="tab-btn" data-tab="explorer">3. Soil &amp; Biome Explorer</button>
+          <button class="tab-btn" data-tab="tracker">4. Seed Tracker</button>
+        </nav>
+        <a class="ghost" href="https://gtnh.miraheze.org/wiki/CropsNH" target="_blank" rel="noreferrer">
+          Wiki ↗
+        </a>
+      </header>
+
+      <div id="loadError" class="alert bad hidden"></div>
+
+      <!-- TAB 1: GROWTH & YIELD CALCULATOR -->
+      <main id="tab-calc" class="tab-pane active">
+        <div class="grid">
+          <section class="panel picker">
+            <h2>1 · Select Crop</h2>
+            <input id="calcSearch" class="search" placeholder="Search crop, tier, or drop…" />
+            <div id="calcCropList" class="croplist"></div>
+          </section>
+
+          <section class="panel params">
+            <h2>2 · Seed &amp; Environment</h2>
+
+            <div class="group-title">Seed Stats (1–31)</div>
+            <label class="ctl">
+              <span class="ctl-label">Growth <b id="val-growth">1</b></span>
+              <input id="inp-growth" type="range" min="1" max="31" step="1" value="1" />
+            </label>
+            <label class="ctl">
+              <span class="ctl-label">Gain <b id="val-gain">1</b></span>
+              <input id="inp-gain" type="range" min="1" max="31" step="1" value="1" />
+            </label>
+            <label class="ctl">
+              <span class="ctl-label">Resistance <b id="val-resistance">1</b></span>
+              <input id="inp-resistance" type="range" min="1" max="31" step="1" value="1" />
+            </label>
+
+            <div class="group-title">Crop Stick Environment</div>
+            <label class="ctl">
+              <span class="ctl-label">Water Storage <b id="val-water">100</b></span>
+              <input id="inp-water" type="range" min="0" max="100" step="1" value="100" />
+            </label>
+            <label class="ctl">
+              <span class="ctl-label">Fertilizer Storage <b id="val-fertilizer">100</b></span>
+              <input id="inp-fertilizer" type="range" min="0" max="100" step="1" value="100" />
+            </label>
+            <label class="ctl toggle">
+              <span class="ctl-label">Can See Sky (+2 nutrients)</span>
+              <input id="inp-sky" type="checkbox" checked />
+            </label>
+
+            <div class="group-title">
+              Biome Bonus <span class="tiny">— max of matched tags or humidity</span>
+            </div>
+            <div id="calcPrefTags" class="pref-tags"></div>
+            <label class="ctl">
+              <span class="ctl-label">Matching Liked Tags <b id="val-likedTags">2</b></span>
+              <input id="inp-likedTags" type="range" min="0" max="2" step="1" value="2" />
+            </label>
+            <label class="ctl">
+              <span class="ctl-label">Biome Humidity <b id="val-humidity">0.50</b></span>
+              <input id="inp-humidity" type="range" min="0" max="1" step="0.05" value="0.5" />
+            </label>
+
+            <div class="group-title">Acceleration &amp; Config</div>
+            <label class="ctl">
+              <span class="ctl-label">Growth Multiplier <b id="val-growthMultiplier">1.0×</b></span>
+              <input id="inp-growthMultiplier" type="range" min="0.1" max="2" step="0.1" value="1.0" />
+            </label>
+            <label class="ctl">
+              <span class="ctl-label">Tick Acceleration <b id="val-accel">1×</b></span>
+              <input id="inp-accel" type="range" min="1" max="100" step="1" value="1" />
+            </label>
+            <button id="btnResetCalc" class="reset">Reset to Defaults</button>
+          </section>
+
+          <section class="panel results">
+            <h2 id="calcResultTitle">3 · Results</h2>
+            <div id="calcAlerts"></div>
+            <div id="calcStatsTop" class="stat-row big"></div>
+            <div id="calcNutrientBar" class="nutrient-bar"></div>
+            <div id="calcStatsMid" class="stat-row"></div>
+
+            <div class="group-title">Expected Harvest Output</div>
+            <table class="outputs">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th class="num">/ Harvest</th>
+                  <th class="num">/ Hour</th>
+                  <th class="num">/ Day</th>
+                </tr>
+              </thead>
+              <tbody id="calcOutputsBody"></tbody>
+            </table>
+            <div id="calcFoot" class="tiny foot"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- TAB 2: BREEDING & MUTATIONS -->
+      <main id="tab-breeding" class="tab-pane">
+        <div class="grid two-col">
+          <section class="panel">
+            <h2>Target Crop Lookup (How to Breed)</h2>
+            <input id="breedTargetSearch" class="search" placeholder="Search target crop to breed…" />
+            <div id="breedTargetList" class="croplist"></div>
+          </section>
+
+          <section class="panel">
+            <h2 id="breedDetailTitle">Breeding &amp; Mutation Details</h2>
+            <div id="breedDetailBody"></div>
+
+            <div class="group-title" style="margin-top:22px;">Forward Cross Simulator (What can my parents make?)</div>
+            <p class="tiny">Select 2–4 parent crops below to see deterministic crosses and shared mutation pools:</p>
+            <div class="parent-selectors">
+              <select id="parentSel1"></select>
+              <select id="parentSel2"></select>
+              <select id="parentSel3"></select>
+              <select id="parentSel4"></select>
+            </div>
+            <div id="forwardBreedResults" style="margin-top:12px;"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- TAB 3: SOIL & BIOME EXPLORER -->
+      <main id="tab-explorer" class="tab-pane">
+        <section class="panel">
+          <h2>Soil, Sub-Soil &amp; Biome Database</h2>
+          <div class="filter-bar">
+            <input id="expSearch" class="search" placeholder="Filter by crop name, drop, or requirement…" />
+            <select id="expTier">
+              <option value="all">All Tiers</option>
+            </select>
+            <select id="expSoil">
+              <option value="all">All Soil Types</option>
+            </select>
+            <select id="expBiome">
+              <option value="all">All Biome Tags</option>
+            </select>
+            <select id="expBreedMode">
+              <option value="all">All Breeding Modes</option>
+              <option value="world">World Cross-Breedable</option>
+              <option value="machine">Machine Breeder Only</option>
+              <option value="base">Base / Non-Bred</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="outputs">
+              <thead>
+                <tr>
+                  <th>Tier</th>
+                  <th>Crop</th>
+                  <th>Soil</th>
+                  <th>Seed Bed / Req</th>
+                  <th>Liked Biome Tags</th>
+                  <th>Growth Pts</th>
+                  <th>Drops</th>
+                </tr>
+              </thead>
+              <tbody id="explorerBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- TAB 4: SEED TRACKER & NEXT-BREED PLANNER -->
+      <main id="tab-tracker" class="tab-pane">
+        <div class="grid two-col">
+          <section class="panel">
+            <h2>My Unlocked Seeds (<span id="ownedCount">0</span>)</h2>
+            <div class="tracker-actions">
+              <button id="btnSeedStarter" class="btn-sm">Load Starter Crops</button>
+              <button id="btnExportSeeds" class="btn-sm">Export JSON</button>
+              <label class="btn-sm" style="cursor:pointer;">
+                Import JSON
+                <input id="inpImportSeeds" type="file" accept=".json" style="display:none;" />
+              </label>
+              <button id="btnClearSeeds" class="btn-sm danger">Clear All</button>
+            </div>
+            <input id="trackerSearch" class="search" placeholder="Filter seeds to toggle ownership…" />
+            <div id="trackerChecklist" class="croplist"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Next-Breed Recommendations</h2>
+            <p class="tiny">
+              Crops you do <b>not</b> own yet whose required parent seeds are all in your unlocked list:
+            </p>
+            <div id="nextBreedList"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
